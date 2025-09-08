@@ -1,0 +1,353 @@
+---
+title: "Coffee Shop Survey md"
+author: "Ann"
+date: "2025-04-26"
+output: html_document
+---
+
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+
+
+```{r}
+library(readxl)    #for reading Excel files
+library(tidyverse) #for data manipulation
+library(ggplot2)   #
+library(dplyr)
+library(janitor)   #for cleaning column names
+library(skimr)     #for summarizing data
+library(psych)     #for Descriptive Analysis
+```
+
+# Setting Working Environment
+```{r}
+setwd("D:\\School of Statistician")
+```
+
+# Loading Dataset
+```{r}
+Coffee_Survey <- read_excel("D:\\School of Statistician\\Coffee_Shop_Survey.xlsx")
+```
+
+# View the first few rows
+```{r}
+head(Coffee_Survey)
+```
+
+# View the Last few Columns
+```{r}
+tail(Coffee_Survey)
+```
+
+# Check Structure
+```{r}
+str(Coffee_Survey)
+```
+
+# Clean Column name to be safe
+```{r}
+Coffee_Survey <- Coffee_Survey %>% clean_names()
+```
+
+#Quick Summary
+```{r}
+skim(Coffee_Survey)
+```
+# Descriptive Analysis
+# Average Age of Customers Visiting the Coffee Shop
+```{r}
+mean(Coffee_Survey$age, na.rm = TRUE)
+
+# na.rm =TRUE means: ignore missing (NA) values of any
+# This will print the average(mean) age.
+```
+
+# What is the Gender Distribution Among respondents
+```{r}
+Coffee_Survey %>%
+  count(gender) %>%
+  mutate(percentage = n/ sum(n) * 100)
+
+# Shows how many males, females, and others there are
+# Percentage shows the percentage of each gender group
+```
+# What are the most and least popular products
+```{r}
+# Most and least popular products
+Coffee_Survey %>%
+  count(favorite_product, sort = TRUE)
+
+# Counts how many people prefer each product
+# Top will show the most popular
+# The bottom will show the least popular
+```
+
+# RELATIONSHIP & COMPARISON
+# Does visit frequency differ by gender or age group 
+```{r}
+# Visit Frequency by Gender
+
+Coffee_Survey %>%   # Start with the 
+  group_by(gender, visit_frequency) %>%
+  summarise(count =n()) %>%    # count how many rows(Customers) are in that group. n is the number of rows
+  arrange(gender, desc(count))
+```
+
+# Visit Frequency by Age Group
+```{r}
+# Create Age Groups
+Coffee_Survey <- Coffee_Survey %>%
+  mutate(age_group = case_when(    # mutate= Create or modify columns
+    age < 20 ~ "Under 20",
+    age >= 20 & age < 30 ~ "20-29",
+    age >= 30 & age < 40 ~ "30-39",
+    age >= 40 & age < 50 ~ "40-49",
+    age >= 50 ~ "50+",
+    TRUE ~ "Unknown" # if none of the above apply, label as Unknown.
+  ))
+
+# Visit Frequency by Age Group
+Coffee_Survey %>%
+  group_by(age_group, visit_frequency) %>%
+  summarise(count =n()) %>%
+  arrange(age_group, desc(count))
+
+# Shows how often different age groups visit
+```
+
+# Is there a relationship between Visit frequency and satisfaction score
+```{r}
+# Boxplot: Visit Frequency vs Satisfaction Score
+library(ggplot2)
+
+ggplot(Coffee_Survey, aes(x = visit_frequency, y = satisfaction_score)) + 
+  geom_boxplot(fill = "green") +
+  labs(title = "Visit Frequency Vs Satisfaction Score",
+       x = "Visit Frequency",
+       y = "Satisfaction Score") +
+  theme_minimal()
+
+# Each box shows the range of satisfaction scores for each visit frequency category.
+# You can visually see if frequent visitors are more or less satisfied.
+```
+
+# relationship between visit frequency and satisfaction score # Spearman correlation
+```{r}
+cor.test(Coffee_Survey$visit_frequency, Coffee_Survey$satisfaction_score, method = "spearman")
+```
+# Using Scatter Plot
+```{r}
+ggplot(Coffee_Survey, aes(x = visit_frequency, y = satisfaction_score)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", color = "blue") +
+  ggtitle("Scatter Plot: Visit_Frequency vs Satisfaction_Score")
+  theme_minimal()
+
+```
+
+
+#Do loyalty members spend more time at the coffee shop than non-members
+```{r}
+# Average time spent by loyalty status
+Coffee_Survey %>%
+  group_by(loyalty_member) %>%
+  summarise(
+    average_time_spent_min = mean(time_spent_min, na.rm = TRUE),
+    median_time_spent_min = median(time_spent_min, na.rm = TRUE),
+    count = n()
+  )
+
+# this gives the average and median time spent for loyalty members vs non
+```
+
+
+
+
+# Visualize it with a boxplot
+```{r}
+# BoxPlot: Time Spent Vs Loyalty Member
+
+ggplot(Coffee_Survey, aes(x = loyalty_member, y = time_spent_min, fill = loyalty_member)) +
+  geom_boxplot() +
+  labs(title = "Time Spent at Coffee Shop by Loyalty Membership",
+       x = "Loyalty Member",
+       y = "Time Spent (minutes)") +
+  theme_minimal()
+
+# This shows the distribution of time spent for loyalty vs non-loyalty customers.
+```
+
+# Are customers who would recommend the coffee shop more likely to be loyal members.
+
+```{r}
+# We compare recommendations vs loyalty membership
+# Create a simple cross-tab
+# Cross-tab of loyalty membership and recommendation
+
+table(Coffee_Survey$loyalty_member, Coffee_Survey$would_recommend)
+
+# This shows how may loyalty members and non-members would or wouldn't recommend the coffee shop.
+```
+
+# Enhancing Percentage Table
+```{r}
+Coffee_Survey %>%
+  group_by(loyalty_member, would_recommend) %>%
+  summarise(count =n()) %>%
+  group_by(loyalty_member) %>%
+  mutate(percent = round(count / sum(count) * 100, 1))
+
+# this shows for each loyalty group (Yes or No) what percentage would recommend.
+```
+
+# Are customers who would recommend the coffee shop more likely to be loyal members.
+```{r}
+#customers who would recommend the coffee shop more likely to be loyal members?
+
+Recommend_Loyalty <- Coffee_Survey %>%
+  filter(!is.na(would_recommend), !is.na(loyalty_member)) %>%
+  group_by(would_recommend, loyalty_member) %>%
+  summarise(count = n()) %>%
+  ungroup()
+
+
+ggplot(Recommend_Loyalty, aes(x = loyalty_member, y = count, fill = would_recommend)) +
+  geom_col(position = "dodge") +
+  labs(
+    title = "Recommendation vs Loyalty Membership",
+    x = "Loyalty Member Status",
+    y = "Number of Customers"
+  ) +
+  theme_minimal()
+```
+
+# INSIGHTFUL / ADVANCED QUESTIONS
+```{r}
+# What factors (age, loyalty status, product preference) are associated with higher satisfaction scores?
+
+Coffee_Survey %>%
+  select(age, satisfaction_score) %>%
+  cor(use = "complete.obs")
+
+```
+
+```{r}
+# Visual: Box plots
+ggplot(Coffee_Survey, aes(x = loyalty_member, y = satisfaction_score, fill = loyalty_member)) + 
+  geom_boxplot() +
+  theme_minimal() +
+  labs(title = "Satisfaction Score by Loyalty Status")+
+  
+ scale_fill_brewer(palette = "Dark2")  # Try "Set2", "Pastel1", "Dark2", 
+
+ggplot(Coffee_Survey, aes(x = favorite_product, y = satisfaction_score, fill = favorite_product)) +
+  geom_boxplot() +
+  theme_minimal() +
+  labs(title = "Satisfaction Score by Product Preference") +
+ scale_fill_brewer(palette = "Dark2") 
+
+```
+
+# Is there a difference in satisfaction scores between customers who prefer coffee and those who prefer pastries?
+```{r}
+# Filter only Coffee and Pastries
+Filtered_Data <- Coffee_Survey %>% filter(favorite_product %in% c("Coffee", "Pastry")) %>%
+  filter(!is.na(favorite_product)) # remove NAs
+
+table(Filtered_Data$favorite_product)
+```
+
+```{r}
+# T-test
+t.test(satisfaction_score ~ favorite_product, data = Filtered_Data)
+```
+
+```{r}
+# Visual 
+ggplot(Filtered_Data, aes(x = favorite_product, y = satisfaction_score, fill = favorite_product)) +
+  geom_boxplot() +
+  theme_minimal() +
+  labs(title = "Satisfaction by Product Preference (Coffee vs Pastry)")+
+  scale_fill_brewer(palette = "Dark2")
+```
+
+# Can we predict whether a customer would recommend the coffee shop based on other variables?
+```{r}
+Coffee_Survey$would_recommend <- as.factor(Coffee_Survey$would_recommend)
+
+#Build a model
+recommend_model <- glm(would_recommend ~ age + gender + visit_frequency +
+                         favorite_product + `time_spent_min` + loyalty_member,
+                       data = Coffee_Survey, family = "binomial")
+
+# Add predicted varibles from the model dataset
+Coffee_Survey$predicted_prob <-predict(recommend_model, type = "response")
+
+```
+
+```{r}
+# convert numerical to characters for consistency 
+coffee_long <- Coffee_Survey %>%
+  select(age, `time_spent_min`, visit_frequency, gender, favorite_product, loyalty_member, 
+         predicted_prob) %>%
+  mutate(age = cut(age, breaks = 5),
+         `time_spent_min` = cut(`time_spent_min`, breaks = 5),
+         visit_frequency = as.character(visit_frequency),
+         gender = as.character(gender),
+         favorite_product = as.character(favorite_product),
+         loyalty_member = as.character(loyalty_member)) %>%
+  pivot_longer(
+    cols = -predicted_prob,
+    names_to = "variable", 
+    values_to = "value"
+  )
+
+ggplot(coffee_long, aes(x = interaction(variable, value), y = predicted_prob, fill = variable)) +
+  geom_boxplot() +
+  labs(title = "Predicted Probability of Recommendation",
+       x = "Variable and Value",
+       y = "Predicted Probability") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+```
+
+
+
+# TIME-SPECIFIC
+```{r}
+ggplot(Coffee_Survey, aes(x = visit_frequency)) +
+  geom_bar(fill = "cyan") +
+  labs(
+    title = "Visit Frequency Distribution",
+    x = "Visit Frequency",
+    y = "Number of Customers"
+  ) +
+theme_minimal()
+
+```
+
+
+
+#Is there any seasonality in satisfaction levels?
+```{r}
+# Example if you had 'Visit_Date'
+set.seed(123)  # For reproducibility
+coffee <- Coffee_Survey %>%
+  mutate(Month = factor(sample(month.abb, n(), replace = TRUE), levels = month.abb))
+
+# Now plot Satisfaction Score across Months
+ggplot(coffee, aes(x = Month, y = satisfaction_score)) +
+  geom_boxplot(fill = "red") +
+  labs(
+    title = "Satisfaction Levels Across Months (Simulated)",
+    x = "Month",
+    y = "Satisfaction Score"
+  ) +
+  theme_minimal()
+```
+

@@ -1,0 +1,192 @@
+---
+title: "Titanic Data"
+author: "Ann Nyamu"
+date: "2025-07-31"
+output: word_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+## Load Required Libraries
+
+```{r, message=FALSE, warning=FALSE}
+library(tidyverse)
+library(corrplot)
+library(ggcorrplot)
+library(readr)
+```
+tidyverse- includes ggplot2, dplyr, tidyr, and more for data manipulation and plotting.
+corrplot - Used to draw correlation matrix plots.
+readr - Specificlly used to read CSV files efficiently.
+
+
+## Import the Dataset
+
+```{r}
+# Loading the Titanic Dataset
+Titanic_Data <- read.csv("D:/SCHOOL OF STATISTICIANS/R ASSIGNMENTS/week9_titanic_eda_data.csv")
+
+```
+
+## Preview the Data
+
+```{r}
+# Preview
+head(Titanic_Data)
+str(Titanic_Data)
+```
+
+```{r}
+tail(Titanic_Data)
+```
+read_csv() reads the file into R
+head() shows the first few rows.
+str() shows the structure, including data types.
+
+## Data Cleaning
+
+```{r}
+# Check for missing values
+colSums(is.na(Titanic_Data))
+
+# Remove rows with any missing values
+Titanic_Clean <- na.omit(Titanic_Data)
+
+# Convert necessary variables to factors
+Titanic_Clean$Survived <- as.factor(Titanic_Clean$Survived)
+Titanic_Clean$Sex <- as.factor(Titanic_Clean$Sex)
+Titanic_Clean$Pclass <- as.factor(Titanic_Clean$Pclass)
+
+
+```
+colSums(is.na()): Count missing values per column.
+na.omit(): Removes all rows with any missing values.
+as.factor(): Converts categorical columns for plotting.
+
+
+## Creating a Grouped Bar Plot
+
+```{r}
+# Bar plot: Survival by sex
+
+ggplot(Titanic_Clean, aes(x = Sex, fill = Survived)) + 
+  geom_bar(position = "dodge") +
+  labs(title = "Survival by Gender", x = "Sex", y = "Count") + theme_minimal()
+```
+
+geom_bar(position = "dodge"): Creates side-by-side bars grouped by survival status.
+fill = Survived: Bars are colored based on survival.
+Insights:
+- A larger number of women survived compared to men.
+- More men did not survive than survived, showing the strong impact of gender on survival.
+- This supports the historical account of the "women and children first" policy on the Titanic.
+
+
+## Scatter Plot; Age vs Fare
+
+```{r}
+# Scatter plot: Age vs Fare colored by Survival
+ggplot(Titanic_Clean, aes(x = Age, y = Fare, color = Survived)) +
+  geom_point(alpha = 0.6) +
+  labs(title = "Age vs Fare by Survival", x = "Age", y = "Fare") +
+  theme_light()
+
+
+# geom_point(): Creates a scatterplot.
+# color = Survived: Points are colored by survival.
+
+```
+Key Insights:
+- Passengers who paid higher fares tended to survive more.
+- Many of the younger passengers who paid low fares did not survive, especially in lower classes.
+- High-fare, older passengers had a higher survival chance, suggesting first-class cabins had better survival odds.
+
+
+
+## Correlation Matrix
+
+```{r}
+# Select numeric columns for correlation
+numeric_data <- select(Titanic_Clean, where(is.numeric))
+
+# Compute correlation matrix
+cor_matrix <- cor(numeric_data, use = "complete.obs")
+
+# Plot correlation matrix
+corrplot(cor_matrix, method = "color", type = "upper", 
+         addCoef.col = "green", tl.cex = 0.8)
+
+
+# select(where(is.numeric)): Grabs numeric columns only.
+# cor(): Computes correlation.
+# corrplot(): Visualizes the matrix with colors and coefficients.
+
+```
+
+Key Insights:
+There is a moderate positive correlation between SibSp and Parch → passengers with more siblings tended to travel with parents/children too (family travel).
+
+Fare is weakly negatively correlated with SibSp and Parch, meaning large family travelers didn’t always pay more.
+
+Age has very low correlation with other numeric variables, showing it's fairly independent.
+
+
+
+## Stacked Bar Plot: Survival by Passenger Class
+
+```{r}
+ggplot(Titanic_Clean, aes(x = Pclass, fill = Survived)) +
+  geom_bar(position = "fill") +
+  labs(title = "Survival Rate by Passenger Class", x = "Passenger Class", y = "Proportion") +
+  scale_y_continuous(labels = scales::percent) +
+  theme_minimal()
+
+```
+
+Insight:
+Shows proportion of survival within each passenger class.
+Higher class (1st) had a higher survival rate.
+
+
+
+## Boxplot: Fare Distribution by Survival
+
+```{r}
+ggplot(Titanic_Clean, aes(x = Survived, y = Fare, fill = Survived)) +
+  geom_boxplot() +
+  labs(title = "Fare Distribution by Survival Status", x = "Survived", y = "Fare") +
+  theme_classic()
+
+```
+Insight:
+- Survivors generally paid higher fares—possibly due to cabin location/class.
+
+
+# Histogram: Age Distribution by Survival
+
+```{r}
+ggplot(Titanic_Clean, aes(x = Age, fill = Survived)) +
+  geom_histogram(bins = 30, alpha = 0.7, position = "identity") +
+  labs(title = "Age Distribution by Survival", x = "Age", y = "Count") +
+  theme_light()
+
+```
+Insight:
+Younger passengers had slightly higher survival rates (especially children).
+
+
+
+## Density Plot: Fare by Passenger Class
+```{r}
+ggplot(Titanic_Clean, aes(x = Fare, color = Pclass, fill = Pclass)) +
+  geom_density(alpha = 0.4) +
+  labs(title = "Fare Density by Passenger Class", x = "Fare") +
+  theme_minimal()
+
+```
+
+
+

@@ -1,0 +1,19 @@
+# Ignore dataset files
+*.csv
+*.xlsx
+*.xls
+
+# Ignore documents
+*.doc
+*.docx
+*.pdf
+
+# Common dev ignores
+__pycache__/
+*.pyc
+venv/
+env/
+.env
+.ipynb_checkpoints/
+.vscode/
+.DS_Store

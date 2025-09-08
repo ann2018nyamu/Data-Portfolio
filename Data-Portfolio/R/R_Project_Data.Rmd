@@ -1,0 +1,339 @@
+---
+title: "R_Project_Data"
+author: "Ann"
+date: "2025-06-04"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+
+```{r}
+library(readxl) # For reading Excel (.xls/.xlsx) files into R
+library(dplyr) # For data manipulation (filter, select, mutate, group_by, summarise, etc.)
+library(tidyr) #  For tidying and reshaping data (e.g., handling missing values, pivoting)
+library(ggplot2)# For creating powerful and customizable data visualizations
+library(writexl)# For writing data frames to Excel (.xlsx) files
+library(lubridate)# For easy handling of dates and times (e.g., extract year/month, parse dates)
+```
+
+
+
+```{r}
+
+# Always ensure you are in the correct Directory when loading data
+setwd("D:\\SCHOOL OF STATISTICIANS\\R ASSIGNMENTS")
+
+```
+
+
+
+```{r}
+getwd()
+```
+
+
+```{r}
+# Load the Excel Data set
+Project_Data <-read_excel("Week2_R_Project_Data.xlsx")
+```
+
+
+
+# Understanding the Dataset
+```{r}
+# Question; What does each column in the data set represent?
+# View the Structure
+str(Project_Data)
+
+```
+
+
+```{r}
+# Show First 5 rows
+# Display a sample of the data
+head(Project_Data)
+```
+
+
+```{r}
+# Loads the last 5 columns
+tail(Project_Data)
+```
+
+
+```{r}
+colnames(Project_Data)
+
+```
+**This shows the dataset columns.Date — transaction date Region — geographic market Product — item sold Quantity — units sold Revenue — total value of sale**
+
+
+
+```{r}
+ # Question 2; Are there any missing or inconsistent values in the data set?
+colSums(is.na(Project_Data))
+
+```
+
+
+# Question 3; What is the range of dates in the Dataset?
+```{r}
+# Question 3: What is the range of dates?
+Project_Data$Date <- as.Date(Project_Data$Date) # Ensure it is in Date format.
+range(Project_Data$Date, na.rm = TRUE)
+```
+
+# Data Cleaning with dplyr
+```{r}
+# Question 4: Data Cleaning with dplyr
+# Remove Rows with Missing Values
+
+clean_Project_Data <- Project_Data %>% drop_na()
+
+# Removes: Removes any rows that have NA in any column
+```
+
+
+```{r}
+nrow(Project_Data)  # Original number of rows
+nrow(clean_Project_Data)  # After dropping NAs
+
+```
+
+
+```{r}
+nrow(Project_Data) - nrow(clean_Project_Data)
+
+```
+```{r}
+# Question 5:  Do any columns have incorrect or unnecessary values?
+
+  summary(clean_Project_Data)
+
+```
+
+```{r}
+str(clean_Project_Data)
+```
+
+```{r}
+unique(Project_Data$Product)
+```
+
+```{r}
+unique(Project_Data$Price)
+```
+
+```{r}
+# Question 6: Are there duplicate rows?
+sum(duplicated(clean_Project_Data))
+```
+
+```{r}
+# To remove duplicates
+clean_Project_Data <- clean_Project_Data %>% distinct()
+```
+
+
+
+```{r}
+# Confirm  that duplicates have been removed after running 
+# Check how many duplicates were there before
+sum(duplicated(clean_Project_Data))
+```
+
+```{r}
+# Compare the number of rows before and after
+# Check number of rows before removing duplicates
+n_before <- nrow(clean_Project_Data)
+
+# Remove duplicates
+clean_Project_Data <- Project_Data %>% distinct()
+
+# Check number of rows after
+n_after <- nrow(clean_Project_Data)
+```
+
+
+
+```{r}
+colnames(clean_Project_Data)
+```
+
+
+# Grouping and Summarizing
+
+```{r}
+# Q7.How can I group the data by Region and Product?
+
+grouped_data <- clean_Project_Data %>%
+  group_by(Region, Product)
+```
+
+
+
+```{r}
+# Returns the grouped variables
+group_vars(grouped_data)
+
+```
+
+
+
+```{r}
+# To view 
+str(clean_Project_Data)
+```
+
+
+# Grouping and Summarizing
+```{r}
+# Output after grouping
+group_vars(grouped_data)
+str(grouped_data)
+
+```
+
+
+```{r}
+# Q8. How do I calculate total quantity and total revenue for each group?
+
+summary_table <- grouped_data %>%
+  group_by(Region, Product) %>%
+  summarise(
+    total_quantity = sum(Quantity, na.rn = TRUE),
+    total_revenue = sum(Quantity * Price, na.rn = TRUE),
+    .groups = "drop"
+  )
+
+```
+
+
+
+```{r}
+print(summary_table)
+```
+
+
+
+```{r}
+# Q9: Can I sort the summarized results in descending order of total revenue?
+
+summary_sorted <- summary_table %>%
+  arrange(desc(total_revenue))
+
+```
+
+
+
+```{r}
+# To view the summary descending order
+print(summary_sorted)
+```
+
+
+
+```{r}
+# Q10: How can I export the summarized data to a CSV file?
+
+write.csv(summary_sorted, "summary_output.csv", row.names = FALSE)
+
+# summary_output.csv"	The name of the output file to save row.names = FALSE	Prevents R from adding row numbers to the CSV
+```
+
+
+
+```{r}
+# Q11. Where is the output file saved, and how can I access it?
+getwd()
+
+```
+
+
+```{r}
+
+
+```
+
+
+
+#Reflection & Insight Questions
+
+**Q12: What insights can you draw?**
+Certain regions dominate sales for specific products.
+Some products have high revenue but low quantity — indicating higher price.
+
+```{r}
+
+ggplot(summary_sorted, aes(x = reorder(Product, -total_revenue), y = total_revenue, fill = Region)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(
+    title = "Total Revenue by Product and Region",
+    x = "Product",
+    y = "Total Revenue (USD)"
+  ) +
+  theme_minimal()
+
+```
+
+
+
+   **INSIGHTS FROM THE CHART**
+  1. Widget C is the highest revenue generator overall
+All four regions (East, North, South, West) generated more revenue from Widget C than any other product.
+
+East region leads, making it the top contributor for Widget C revenue.
+
+
+  **2. Widget A performs moderately**
+Generates medium-level revenue across all regions.
+
+Revenue is fairly balanced across East, North, and South, with West slightly lower.
+
+Suggests broad market acceptance but not a standout performer.
+
+
+  **3. Widget B is the lowest revenue product in all regions**
+Consistently under performs compared to Widget A and C.
+
+Marginal difference between regions — none exceed 40,000 USD in revenue.
+
+May need marketing push, product enhancement, or even re-evaluation
+
+
+
+
+```{r}
+# Scatter Plot: Quantity vs Revenue per Product
+ggplot(summary_sorted, aes(x = total_quantity, y = total_revenue, color = Region)) +
+  geom_point(size = 4) +
+  geom_text(aes(label = Product), vjust = -1, size = 3) +
+  labs(
+    title = "Quantity vs. Revenue by Product and Region",
+    x = "Total Quantity Sold",
+    y = "Total Revenue"
+  ) +
+  theme_minimal()
+```
+
+
+
+**Q13: What if customer demographics were added?**
+You could analyze who buys what, enabling targeted marketing.
+
+You could compare purchasing patterns across age/gender segments.
+
+
+
+ **Q14: How to reuse this process?**
+Wrap it in a function or .Rmd file.
+
+Replace only the file path when a new data_set arrives.
+
+Automate cleaning, summary, and export.
+
+

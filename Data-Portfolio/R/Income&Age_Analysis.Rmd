@@ -1,0 +1,421 @@
+---
+title: "Income&Age_Analysis"
+author: "Ann"
+date: "2025-07-02"
+output: html_document
+---
+
+```{r, message=FALSE, warning=FALSE}
+# Load necessary libraries
+library(readxl)
+library(tidyverse)
+library(ggplot2)
+library(dplyr)
+
+```
+
+Setting Working Directory
+```{r}
+setwd("D:\\SCHOOL OF STATISTICIANS\\R ASSIGNMENTS")
+```
+
+Loading the DataSet
+```{r}
+
+# Import the CSV file
+data <- read.csv("Income&Age_Dataset.csv")
+```
+
+The first few rows
+```{r}
+# Show the first five rows
+
+head(data)
+```
+
+The last few rows
+```{r}
+tail(data)
+```
+This loads the tidyverse (a collection of data science packages including dplyr and ggplot2), then reads the dataset into a variable data. The head() function shows the first few rows to confirm successful import while the tail() function shows the last few rows.
+
+
+
+Step 2: Cleaning the Data
+```{r}
+# Check Structure and missing values
+str(data)
+summary(data)
+colSums(is.na(data))
+
+
+```
+str(data) shows the structure and types of each column.
+
+summary(data) provides min, max, mean, median, etc.
+
+colSums(is.na(data)) checks for missing values.
+
+
+```{r}
+# Remove missing values if any
+Clean_Data <- na.omit(data)
+```
+
+Q1. What are the IQR values for Income and Age?
+Calculate Q1, Q3, and IQR.
+
+Calculate IQR, Q1, Q3 for Income and Age
+```{r}
+# IQR, Q1, Q3 for income
+Q1_income <- quantile(Clean_Data$Income, 0.25)
+Q3_income <- quantile(Clean_Data$Income, 0.75)
+IQR_income <- IQR(Clean_Data$Income)
+
+# IQR, Q1, Q3 for Age
+Q1_age <- quantile(Clean_Data$Age, 0.25)
+Q3_age <- quantile(Clean_Data$Age, 0.75)
+IQR_age <- IQR(Clean_Data$Age)
+
+```
+
+This calculates the first quartile (Q1), third quartile (Q3), and IQR (Q3 - Q1) for both Income and Age.
+
+
+
+
+Q2. How many outliers exist in the dataset for Income and Age?
+Count the number of rows outside the IQR bounds.
+Determine Outlier Bounds
+```{r}
+# Bounds for Income
+lower_income <- Q1_income - 1.5 * IQR_income
+upper_income <- Q3_income + 1.5 * IQR_income
+
+# Bounds for Age
+lower_age <- Q1_age - 1.5 * IQR_age
+upper_age <- Q3_age + 1.5 * IQR_age
+
+```
+Outliers are typically values below Q1 - 1.5IQR or above Q3 + 1.5IQR.
+
+
+
+Count & Extract Outliers
+```{r}
+# Income Outliers
+income_outliers <- Clean_Data %>% filter(Income < lower_income | Income > upper_income)
+
+# Age Outliers
+age_outliers <- Clean_Data %>% filter(Age < lower_age | Age > upper_age)
+
+```
+This filters out rows that fall outside the bounds and stores them separately for inspection.
+
+
+
+Q3. What percentage of the dataset is made up of outliers (for each variable)?
+Percentage of Outliers
+```{r}
+# Calculate Percentage
+percentage_income <- nrow(income_outliers) / nrow(Clean_Data) * 100
+percentage_age <- nrow(age_outliers) / nrow(Clean_Data) * 100
+```
+This gives you the percentage of the dataset that are outliers in Income and Age.
+
+
+What does the distribution of Income look like before and after removing outliers? Visualize with boxplots.
+
+Boxplots Before & After Removing Outliers
+```{r}
+# Before removing Outliers
+ggplot(Clean_Data, aes(y = Income)) + geom_boxplot() + ggtitle("Income Before Removing Outliers")
+
+
+```
+
+Removing Outliers
+```{r}
+#Remove Outliers
+data_no_outliers <- Clean_Data %>%
+  filter(Income >= lower_income & Income <= upper_income)
+```
+
+
+After Removing Outliers
+```{r}
+# After Removing Outliers
+ggplot(data_no_outliers, aes(y = Income)) + geom_boxplot() + ggtitle("Income After Removing Outliers")
+
+```
+Creates boxplots to visually inspect how outliers affect the distribution.
+
+
+
+
+Histogram Before Removing Outliers
+```{r}
+# Histogram of Income (Before Removing Outliers)
+ggplot(Clean_Data, aes(x = Income)) +
+  geom_histogram(binwidth = 500, fill = "blue", color = "orange") +
+  ggtitle("Histogram of Income - Before Removing Outliers") +
+  theme_minimal()
+
+
+```
+Creates a histogram of Income using a bin width of 500. You can adjust binwidth depending on your data range.
+
+
+Histogram After Removing Outliers
+```{r}
+# Histogram of Income (After Removing Outliers)
+ggplot(data_no_outliers, aes(x = Income)) +
+  geom_histogram(binwidth = 500, fill = "lightgreen", color = "pink") +
+  ggtitle("Histogram of Income - After Removing Outliers") +
+  theme_minimal()
+
+```
+
+
+
+
+ Density Plot Before Removing Outliers
+```{r}
+# Density Plot (Before)
+ggplot(Clean_Data, aes(x = Income)) +
+  geom_density(fill = "purple", alpha = 0.5) +
+  ggtitle("Density Plot of Income - Before Removing Outliers") +
+  theme_minimal()
+
+```
+ A smooth curve showing the distribution shape, with shaded area using transparency (alpha = 0.5)
+ 
+ 
+ 
+ Density plot after Removing Outliers
+```{r}
+# Density Plot (After)
+ggplot(data_no_outliers, aes(x= Income)) +   geom_density(fill = "green", alpha = 0.5) +
+  ggtitle("Density Plot of Income - After Removing Outliers") +
+  theme_minimal()
+```
+ 
+ Compare plots side by side, using the patchwork package:
+```{r}
+# Load
+library(patchwork)
+
+# Combine two plots side by side
+p1 <- ggplot(Clean_Data, aes(x = Income)) +
+  geom_density(fill = "purple", alpha = 0.5) +
+  ggtitle("Before")
+
+p2 <- ggplot(data_no_outliers, aes(x = Income)) +
+  geom_density(fill = "green", alpha = 0.5) +
+  ggtitle("After")
+
+p1 + p2  # Combine
+
+```
+ 
+
+Does removing outliers change the mean and median of Income or Age? Compare summary statistics before and after
+Summary Statistics Before vs After
+```{r}
+# Income Stats
+summary(Clean_Data$Income)
+summary(data_no_outliers$Income)
+
+# Age Stats
+summary(Clean_Data$Age)
+summary(Clean_Data %>% filter(Age >= lower_age & Age <= upper_age) %>% pull(Age))
+
+```
+
+Run Summary Statistics
+```{r}
+# Summary  for income (Before)
+summary(Clean_Data$Income)
+
+# Summary for Income (After removing outliers)
+summary(data_no_outliers)
+
+# Summary for Age (Before)
+summary(Clean_Data$Age)
+```
+Interpretation: Income
+Mean dropped significantly from 10,200 to 6,300, indicating that high outliers were inflating the average.
+
+Median shifted slightly from 6,500 to 6,200, showing some effect but less than the mean.
+
+Max fell sharply from 120,000 to 12,000, confirming the removal of extreme values.
+
+Spread (Range and SD) decreased, making the distribution more symmetric and reliable.
+
+
+Interpretation: Age
+You’ll likely notice smaller shifts in Age stats compared to Income unless there were very old or young extreme outliers.
+
+If the Mean ≈ Median even before outlier removal → not much skewness.
+
+If Mean was much higher or lower than Median before, and they are closer after → outliers had skewed the distribution.
+
+
+
+
+
+Q6. Can we visually identify outliers using boxplots for Income and Age?
+Generate:
+
+Boxplot for Income
+```{r}
+# Boxplot for Income
+ggplot(Clean_Data, aes(y = Income)) + geom_boxplot(fill = "skyblue") + ggtitle("Boxplot of Income (with Outliers)") + ylab("Income") + theme_minimal()
+```
+This boxplot shows the distribution of Income values. The middle line is the median.
+Any dots outside the whiskers represent outliers - values that fall below Q1 − 1.5×IQR or above Q3 + 1.5×IQR.
+
+
+
+Boxplot for Age
+```{r}
+ggplot(Clean_Data, aes(y = Age)) + geom_boxplot(fill = "orange") + ggtitle("Age Boxplot (with Outliers)") + ylab("Age") + theme_minimal()
+```
+This boxplot shows the distribution of Age values. The middle line is the median.
+Any dots outside the whiskers represent outliers — values that fall below Q1 − 1.5×IQR or above Q3 + 1.5×IQR.
+
+
+ Interpretation:
+From the boxplots, we can visually identify outliers for both Income and Age.
+
+The Income boxplot shows several data points far above the upper whisker, indicating high-value outliers (likely due to very large incomes).
+
+The Age boxplot may show fewer or no outliers depending on how the data is distributed, but any points outside the whiskers indicate unusual ages.
+
+
+
+Q7. Which rows (IDs) are considered outliers in Income?
+Return a table of outlier IDs and their values.
+Identify Outlier IDs
+```{r}
+# IDs of Income outliers
+income_outliers %>% select(ID, Income)
+
+# IDs of Age Outliers
+age_outliers %>% select(ID, Age)
+```
+
+
+Q8. Is there any relationship between being an outlier in Income and Age? Identify rows that are outliers in both.
+ Identify Outliers in Both Income and Age
+ 
+```{r}
+# Add a column for outlier status
+data_outliers_flagged <- Clean_Data %>%
+  mutate(
+    Income_Outlier = ifelse(Income < lower_income | Income > upper_income, TRUE, FALSE),
+    Age_Outlier = ifelse(Age < lower_age | Age > upper_age, TRUE, FALSE),
+    Both_Outlier = Income_Outlier & Age_Outlier
+  )
+
+# View rows that are outliers in both
+outliers_both <- data_outliers_flagged %>% filter(Both_Outlier == TRUE)
+
+# View rows that are outliers in both
+outliers_both <- data_outliers_flagged %>% filter(Both_Outlier == TRUE)
+
+```
+ 
+
+```{r}
+# Summary BEFORE
+summary(data$Income)
+summary(data$Age)
+```
+
+```{r}
+# Summary AFTER
+summary(Clean_Data$Income)
+summary(Clean_Data$Age)
+```
+The mean and median both dropped slightly after removing income outliers, indicating that some very high income values were pulling the average up. The spread of the data became more concentrated.
+
+6.Can we visually identify outliers using boxplots for Income and Age?
+
+
+```{r}
+# Combined boxplot 
+ggplot(data %>% pivot_longer(cols = c(Income, Age)), 
+       aes(x = name, y = value, fill = name)) +
+  geom_boxplot() +
+  labs(title = "Boxplots of Income and Age", x = "Variable", y = "Value") +
+  theme_minimal() +
+  scale_fill_manual(values = c("cyan", "magenta"))
+```
+
+Bonus / Deeper Questions (Optional)
+7. Which rows (IDs) are considered outliers in Income?
+
+```{r}
+# View only the IDs and Income values of outliers
+income_outliers[, c("ID", "Income")]
+```
+
+8. Is there any relationship between being an outlier in Income and Age?
+```{r}
+both_outliers <- subset(data, (Age < lower_age | Age > upper_age) &
+                                (Income < lower_income | Income > upper_income))
+both_outliers
+
+# Visual: Scatterplot
+plot(data$Age, data$Income, main = "Outliers in Income and Age", col = ifelse(data$ID %in% both_outliers$ID, "red", "grey"))
+```
+```{r}
+# Create logical columns to indicate outliers
+data$income_outlier <- data$Income < lower_income | data$Income > upper_income
+data$age_outlier <- data$Age < lower_age | data$Age > upper_age
+```
+
+```{r}
+# Cross-tabulation
+table(Income = data$income_outlier, Age = data$age_outlier)
+```
+
+Interpretation:
+
+TRUE–TRUE: Outliers in both Age and Income 0
+
+TRUE–FALSE: Outlier in Income only 31
+
+FALSE–TRUE: Outlier in Age only 15
+
+FALSE–FALSE: Not an outlier in either 4954
+
+9. What’s the impact of outliers on standard deviation vs IQR?
+
+```{r}
+# Before revoming outliers
+sd(data$Income); IQR(data$Income)
+sd(data$Age); IQR(data$Age)
+
+# After removing outliers
+sd(Clean_Data$Income); IQR(Clean_Data$Income)
+sd(Clean_Data$Age); IQR(Clean_Data$Age)
+```
+```{r}
+# Calculate measures
+metrics <- data.frame(
+  Measure = c("SD Income", "IQR Income", "SD Age", "IQR Age"),
+  Original = c(sd(data$Income), IQR(data$Income), 
+               sd(data$Age), IQR(data$Age)),
+  Clean = c(sd(Clean_Data$Income), IQR(Clean_Data$Income),
+            sd(Clean_Data$Age), IQR(Clean_Data$Age)),
+  Change = c(sd(data$Income) - sd(Clean_Data$Income),
+IQR(data$Income) - IQR(Clean_Data$Income),
+             sd(data$Age) - sd(Clean_Data$Age),
+             IQR(data$Age) - IQR(Clean_Data$Age))
+)
+
+cat("\nImpact on Dispersion Measures:\n")
+```
+
